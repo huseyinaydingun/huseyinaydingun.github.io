@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Asistudy – Çalışma raporu</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:560px;margin:0 auto;padding:24px 16px 40px;line-height:1.5;color:#1b2230;background:#fbf7f0}
+  h1{font-size:1.45rem;margin:.2em 0} .muted{color:#667;font-size:.92rem}
+  .card{background:#fff;border:1px solid #e8e1d4;border-radius:16px;padding:16px;margin:14px 0}
+  .big{font-size:1.9rem;font-weight:800} .row{display:flex;gap:12px} .row>div{flex:1}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px}
+  .bar{flex:1;background:#f0b44c;border-radius:5px 5px 2px 2px;min-height:3px;position:relative}
+  .bar.old{background:#e6d3ac} .bar.zero{background:#e8e1d4}
+  .lbl{display:flex;gap:4px;font-size:.7rem;color:#889;margin-top:4px}.lbl span{flex:1;text-align:center}
+  ul{padding-left:1.1em;margin:.4em 0} li{margin:.25em 0}
+  .btn{display:block;text-align:center;background:#1b2230;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:14px;margin-top:12px}
+  .tag{display:inline-block;background:#fff1d6;color:#9a5b00;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
+  @media (prefers-color-scheme:dark){body{background:#0e121a;color:#e6e9ef}.card{background:#161c27;border-color:#2a3140}.muted{color:#9aa3b2}.bar.zero{background:#2a3140}.bar.old{background:#6b5a3a}.btn{background:#f0b44c;color:#1b2230}}
+</style>
+</head>
+<body>
+<div id="app"><p class="muted" id="loading">Rapor yükleniyor…</p></div>
+<script>
+const URL_ = "https://xezlwogknykrsvsbdabv.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhlemx3b2drbnlrcnN2c2JkYWJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyOTEwNDUsImV4cCI6MjEwOTg2NzA0NX0.jutIMIr7ukN-JXkY_SKuhakRpCypuuUpdtqKryNm-LQ";
+const T = {
+  tr: {title: n => `${n} son 2 haftada`, student: "Öğrenciniz", thisWeek: "Bu hafta", lastWeek: "Geçen hafta", days: d => `${d} gün çalıştı`,
+    goal: m => `Günlük hedef: ${m} dk`, streak: s => `${s} gündür aralıksız çalışıyor`, stops: s => `Öğrenme yolunda ${s} durak bitirdi`,
+    mist: (r, l) => `Hata defterinden ${r} soruyu tekrar etti, toplam ${l} soruyu öğrendi`, net: (n, c) => `Son deneme neti: ${n}${c ? ` (${c})` : ""}`,
+    weak: w => `En çok çalışması gereken ders: ${w}`, left: (e, d) => `${e} sınavına ${d} gün kaldı`, chart: "Günlük çalışma (dakika)",
+    more: "Neler yaptı", pass: p => `Sınav Paketi: sınav gününe kadar tek ödeme, ${p}. Otomatik yenilenmez.`,
+    how: "Paketi öğrenci, Asistudy uygulamasından alır. Aile Paylaşımı'nda “Satın Almak İçin Sor” açıksa onay isteği size gelir.",
+    store: "Asistudy'yi App Store'da gör", made: d => `Rapor ${d} tarihinde oluşturuldu. Sadece çalışma süreleri ve sayılar paylaşılır; notlar ve sorular paylaşılmaz.`,
+    gone: "Bu rapor bulunamadı ya da süresi doldu (30 gün). Öğrenciden yeni bir bağlantı isteyebilirsiniz.", h: m => m >= 60 ? `${Math.floor(m/60)} sa ${m%60} dk` : `${m} dk`},
+  en: {title: n => `${n} in the last 2 weeks`, student: "Your student", thisWeek: "This week", lastWeek: "Last week", days: d => `studied on ${d} days`,
+    goal: m => `Daily goal: ${m} min`, streak: s => `Studied ${s} days in a row`, stops: s => `Finished ${s} stops on the learning path`,
+    mist: (r, l) => `Reviewed ${r} questions in the mistake notebook, learned ${l} in total`, net: (n, c) => `Last mock exam net: ${n}${c ? ` (${c})` : ""}`,
+    weak: w => `Subject that needs the most work: ${w}`, left: (e, d) => `${d} days left until ${e}`, chart: "Daily study (minutes)",
+    more: "What they did", pass: p => `Exam Pass: one payment until exam day, ${p}. It does not renew.`,
+    how: "The student buys the pass in the Asistudy app. With Family Sharing “Ask to Buy”, the request comes to you.",
+    store: "See Asistudy on the App Store", made: d => `Report made on ${d}. Only study times and counts are shared; no notes or questions.`,
+    gone: "This report was not found or has expired (30 days). You can ask the student for a new link.", h: m => m >= 60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`},
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app = document.getElementById("app");
+function gone(t) { app.innerHTML = `<div class="card"><p>${esc(t.gone)}</p></div>`; }
+async function main() {
+  const id = location.hash.slice(1);
+  const lang0 = (navigator.language || "tr").startsWith("tr") ? "tr" : "en";
+  if (!/^[0-9a-f]{32}$/.test(id)) return gone(T[lang0]);
+  let r = null;
+  try {
+    const res = await fetch(`${URL_}/rest/v1/rpc/parent_report_get`, {method: "POST", headers: {"Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${KEY}`}, body: JSON.stringify({p_id: id})});
+    if (res.ok) r = await res.json();
+  } catch (_) {}
+  if (!r || typeof r !== "object") return gone(T[lang0]);
+  const lang = r.lang === "en" ? "en" : "tr", t = T[lang];
+  document.documentElement.lang = lang;
+  const days = Array.isArray(r.days) ? r.days.slice(-14) : [];
+  const mins = days.map(d => Math.max(0, Number(d.m) || 0));
+  const last = mins.slice(-7), prev = mins.slice(0, -7);
+  const sum = a => a.reduce((x, y) => x + y, 0), active = a => a.filter(m => m >= 1).length;
+  const max = Math.max(30, ...mins);
+  const bars = mins.map((m, i) => `<div class="bar ${m === 0 ? "zero" : i < mins.length - 7 ? "old" : ""}" style="height:${Math.max(3, Math.round(m / max * 100))}%" title="${m}"></div>`).join("");
+  const lbl = days.map(d => `<span>${esc(String(d.d).slice(8))}</span>`).join("");
+  const items = [
+    r.streak > 1 && t.streak(r.streak), r.stops > 0 && t.stops(r.stops),
+    (r.reviewed > 0 || r.learned > 0) && t.mist(r.reviewed || 0, r.learned || 0),
+    r.net && t.net(r.net, r.netChange), r.weak && t.weak(r.weak),
+    r.exam && Number.isInteger(r.daysLeft) && r.daysLeft >= 0 && t.left(r.exam, r.daysLeft),
+  ].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("");
+  const made = r.created ? new Date(r.created).toLocaleDateString(lang === "tr" ? "tr-TR" : "en-GB", {day: "numeric", month: "long", year: "numeric"}) : "";
+  app.innerHTML = `
+    <span class="tag">Asistudy</span>
+    <h1>${esc(t.title(r.name || t.student))}</h1>
+    <div class="row">
+      <div class="card"><div class="muted">${esc(t.thisWeek)}</div><div class="big">${esc(t.h(sum(last)))}</div><div class="muted">${esc(t.days(active(last)))}</div></div>
+      <div class="card"><div class="muted">${esc(t.lastWeek)}</div><div class="big">${esc(t.h(sum(prev)))}</div><div class="muted">${esc(t.days(active(prev)))}</div></div>
+    </div>
+    <div class="card"><div class="muted">${esc(t.chart)}${r.goal > 0 ? " · " + esc(t.goal(r.goal)) : ""}</div><div class="bars">${bars}</div><div class="lbl">${lbl}</div></div>
+    ${items ? `<div class="card"><b>${esc(t.more)}</b><ul>${items}</ul></div>` : ""}
+    ${r.price ? `<div class="card"><b>${esc(t.pass(r.price))}</b><p class="muted">${esc(t.how)}</p><a class="btn" href="https://apps.apple.com/tr/app/id6832229760">${esc(t.store)}</a></div>` : ""}
+    <p class="muted">${esc(t.made(made))}</p>`;
+}
+main();
+</script>
+</body>
+</html>
