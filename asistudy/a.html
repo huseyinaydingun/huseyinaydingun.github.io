@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Asistudy</title>
+<meta property="og:title" content="Asistudy · YKS ve LGS koçun">
+<meta property="og:description" content="Arkadaşınla birlikte çalış: düello, grup serisi, öğrenme yolu.">
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:520px;margin:0 auto;padding:28px 18px 40px;line-height:1.5;color:#1b2230;background:#fbf7f0;text-align:center}
+  h1{font-size:1.5rem;margin:.4em 0 .2em} .muted{color:#667;font-size:.95rem}
+  .logo{font-weight:800;font-size:1.3rem;letter-spacing:.2px}
+  .card{background:#fff;border:1px solid #e8e1d4;border-radius:18px;padding:18px;margin:18px 0}
+  .btn{display:block;text-align:center;background:#1b2230;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:14px;margin-top:12px}
+  .btn.alt{background:#f0b44c;color:#1b2230}
+  .code{font-size:1.6rem;font-weight:800;letter-spacing:3px;margin:.3em 0}
+  @media (prefers-color-scheme:dark){body{background:#0e121a;color:#e6e9ef}.card{background:#161c27;border-color:#2a3140}.muted{color:#9aa3b2}.btn{background:#f0b44c;color:#1b2230}.btn.alt{background:#2a3140;color:#e6e9ef}}
+</style>
+</head>
+<body>
+<div class="logo">Asistudy</div>
+<div class="card">
+  <h1 id="title">Asistudy ile birlikte çalış</h1>
+  <p class="muted" id="body">YKS ve LGS için öğrenme yolu, hata defteri ve koç.</p>
+  <div id="code" class="code" hidden></div>
+  <a class="btn" id="open" href="#">Uygulamada aç</a>
+  <a class="btn alt" id="ios" href="https://apps.apple.com/tr/app/id6832229760">App Store'dan indir</a>
+  <a class="btn alt" id="android" href="https://play.google.com/store/apps/details?id=com.huseyinaydingun.asistudy" hidden>Google Play'den indir</a>
+  <p class="muted" id="after">Uygulamayı kurduktan sonra bu bağlantıya tekrar dokun.</p>
+</div>
+<p class="muted">Sadece bağlantı gönderdiğin arkadaşların seni görür. Herkese açık profil yok.</p>
+<script>
+// One page for every shared link: ?d=<duel> ?g=<group> ?i=<invite code>. Opens the app when it is
+// installed (custom scheme asistudy://open/asistudy/a.html?...), else shows the store buttons.
+const q = new URLSearchParams(location.search);
+const ok = v => v && /^[A-Za-z0-9]{6,12}$/.test(v);
+const d = q.get("d"), g = q.get("g"), i = q.get("i");
+const T = document.getElementById("title"), B = document.getElementById("body");
+let link = null;
+if (ok(d)) { link = "d=" + d; T.textContent = "Bir arkadaşın seni düelloya çağırdı!"; B.textContent = "5 soru. Bitirince ikiniz de sonucu görürsünüz."; }
+else if (ok(g)) { link = "g=" + g; T.textContent = "Çalışma grubuna davet edildin"; B.textContent = "Her gün birlikte çalışın, grubun serisi büyüsün."; }
+else if (ok(i)) {
+  link = "i=" + i.toUpperCase(); T.textContent = "Davet: ikiniz de +7 gün Premium";
+  B.textContent = "Hesap açıp ilk durağını bitirince ikiniz de 7 gün Premium kazanırsınız. Uygulamada “Arkadaşlarla” bölümüne bu kodu da yazabilirsin:";
+  const c = document.getElementById("code"); c.textContent = i.toUpperCase(); c.hidden = false;
+}
+const android = /android/i.test(navigator.userAgent);
+if (android) { document.getElementById("android").hidden = false; document.getElementById("ios").hidden = true; }
+const openBtn = document.getElementById("open");
+if (link) {
+  const app = "asistudy://open/asistudy/a.html?" + link;
+  openBtn.href = app;
+  // Try once on phones. If the app is not installed nothing happens and the store buttons stay.
+  if (/iphone|ipad|ipod|android/i.test(navigator.userAgent)) setTimeout(() => { location.href = app; }, 300);
+} else {
+  openBtn.hidden = true; document.getElementById("after").hidden = true;
+}
+</script>
+</body>
+</html>
